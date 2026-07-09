@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "monday:list-columns": "tsx scripts/list-monday-columns.ts"
+    "monday:list-columns": "tsx --env-file=.env.local scripts/list-monday-columns.ts"
   },
   "dependencies": {
     "next": "^15.3.3",
