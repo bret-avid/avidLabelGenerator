@@ -20,7 +20,7 @@ export interface Label2Data {
  *   Bottom black banner: BOX # / OF
  */
 export async function renderLabel2(data: Label2Data): Promise<Uint8Array> {
-  const { doc, page, fonts } = await newDoc();
+  const { doc, page, fonts, logo } = await newDoc();
 
   const M = 10;
   const bannerH = 34;
@@ -30,7 +30,7 @@ export async function renderLabel2(data: Label2Data): Promise<Uint8Array> {
   const headerY = LABEL_H - M - headerH;
   const logoW = 68;
   const logoH = headerH;
-  drawAvidLogo(page, fonts, M, headerY, logoW, logoH);
+  drawAvidLogo(page, logo, M, headerY, logoW, logoH);
 
   const remainingW = LABEL_W - M * 2 - logoW - 10;
   const poW = remainingW * 0.55;

@@ -22,7 +22,7 @@ export interface Label1Data {
  *   Bottom black banner: BOX # / OF / QC / DATE
  */
 export async function renderLabel1(data: Label1Data): Promise<Uint8Array> {
-  const { doc, page, fonts } = await newDoc();
+  const { doc, page, fonts, logo } = await newDoc();
 
   const M = 12; // outer margin
   const bannerH = 40;
@@ -34,7 +34,7 @@ export async function renderLabel1(data: Label1Data): Promise<Uint8Array> {
   const logoH = (contentTop - contentBottom) * 0.55;
   const logoX = M;
   const logoY = contentTop - logoH;
-  drawAvidLogo(page, fonts, logoX, logoY, logoW, logoH);
+  drawAvidLogo(page, logo, logoX, logoY, logoW, logoH);
 
   // === Header fields (right of logo) ===
   const headerX = logoX + logoW + 10;

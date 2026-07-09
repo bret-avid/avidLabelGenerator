@@ -1,4 +1,6 @@
-import { PDFDocument, PDFFont, PDFPage, StandardFonts, rgb } from "pdf-lib";
+import fs from "fs";
+import path from "path";
+import { PDFDocument, PDFFont, PDFImage, PDFPage, StandardFonts, rgb } from "pdf-lib";
 
 /** 4×6" thermal label, landscape (matches source template orientation). */
 export const LABEL_W = 6 * 72; // 432 pt
@@ -7,52 +9,53 @@ export const LABEL_H = 4 * 72; // 288 pt
 export const BLACK = rgb(0, 0, 0);
 export const WHITE = rgb(1, 1, 1);
 
+// Read once at module load so Next.js file-tracing bundles the asset for Vercel.
+const LOGO_PATH = path.join(process.cwd(), "src/assets/avid-logo.png");
+const LOGO_BYTES: Buffer = fs.readFileSync(LOGO_PATH);
+
 export interface Fonts {
   regular: PDFFont;
   bold: PDFFont;
 }
 
-export async function newDoc(): Promise<{ doc: PDFDocument; page: PDFPage; fonts: Fonts }> {
+export interface DocCtx {
+  doc: PDFDocument;
+  page: PDFPage;
+  fonts: Fonts;
+  logo: PDFImage;
+}
+
+export async function newDoc(): Promise<DocCtx> {
   const doc = await PDFDocument.create();
   const page = doc.addPage([LABEL_W, LABEL_H]);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  return { doc, page, fonts: { regular, bold } };
+  const logo = await doc.embedPng(LOGO_BYTES);
+  return { doc, page, fonts: { regular, bold }, logo };
 }
 
 /**
- * Draw the AVID APPAREL logo mark — black rectangle with white text stacked
- * "AVID" over "APPAREL". Not the real vector logo; a passable substitute.
+ * Draw the AVID wordmark scaled to fit inside the given box while preserving
+ * aspect ratio. Centered within the slot.
  */
 export function drawAvidLogo(
   page: PDFPage,
-  fonts: Fonts,
+  logo: PDFImage,
   x: number,
   y: number,
   w: number,
   h: number,
 ) {
-  page.drawRectangle({ x, y, width: w, height: h, color: BLACK });
-  const avidSize = h * 0.55;
-  const apparelSize = h * 0.18;
-  const avidText = "AVID";
-  const apparelText = "APPAREL";
-  const avidWidth = fonts.bold.widthOfTextAtSize(avidText, avidSize);
-  const apparelWidth = fonts.bold.widthOfTextAtSize(apparelText, apparelSize);
-  page.drawText(avidText, {
-    x: x + (w - avidWidth) / 2,
-    y: y + h * 0.35,
-    size: avidSize,
-    font: fonts.bold,
-    color: WHITE,
-  });
-  page.drawText(apparelText, {
-    x: x + (w - apparelWidth) / 2,
-    y: y + h * 0.12,
-    size: apparelSize,
-    font: fonts.bold,
-    color: WHITE,
-  });
+  const aspect = logo.width / logo.height;
+  let drawW = w;
+  let drawH = w / aspect;
+  if (drawH > h) {
+    drawH = h;
+    drawW = h * aspect;
+  }
+  const dx = x + (w - drawW) / 2;
+  const dy = y + (h - drawH) / 2;
+  page.drawImage(logo, { x: dx, y: dy, width: drawW, height: drawH });
 }
 
 export function drawLabeledBox(
